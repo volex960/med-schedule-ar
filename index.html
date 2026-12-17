@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>منظّم مواعيد الدواء — VIZORA</title>
+<meta name="description" content="سجّل أدويتك ومواعيدها، وشوف جرعات النهاردة وعلّم اللي خدته، مع نسبة الالتزام وتصدير CSV.">
+<style>
+:root{--bg:#f3f7f9;--card:#fff;--ink:#132027;--muted:#5b6b74;--line:#e0e8ee;--accent:#0b6b8a;--soft:#e8f3f7}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Segoe UI",Tahoma,Arial,sans-serif;line-height:1.7;font-size:15px}
+.wrap{max-width:720px;margin:0 auto;padding:16px 12px 40px}
+h1{font-size:1.3rem;margin:0 0 4px}
+header p{margin:0 0 14px;color:var(--muted);font-size:.88rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:.82rem;color:var(--muted);margin-bottom:4px}
+input{width:100%;padding:10px;border:1px solid var(--line);border-radius:9px;font:inherit;background:#fff}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+button{cursor:pointer;border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;background:var(--accent);color:#fff;min-height:44px}
+button.ghost{background:var(--soft);color:var(--accent)}
+button.mini{padding:6px 10px;min-height:34px;font-size:.8rem;background:#fdeceb;color:#a32a1c}
+.dose{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.dose.done{background:#eef7ef;border-color:#c9e5cf}
+.dose .t{font-weight:700;min-width:58px;direction:ltr;text-align:left;color:var(--accent)}
+.dose .n{flex:1}
+.dose .n small{display:block;color:var(--muted);font-size:.8rem}
+.dose button{min-height:38px;padding:7px 12px;font-size:.85rem}
+.dose.done button{background:#4f9d69}
+.sum{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:.9rem;display:flex;gap:14px;flex-wrap:wrap}
+.sum b{color:var(--accent)}
+.med{display:flex;justify-content:space-between;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:8px 0;font-size:.92rem}
+.med small{color:var(--muted);display:block;font-size:.8rem}
+.empty{color:var(--muted);text-align:center;padding:16px 0;font-size:.9rem}
+.note{color:var(--muted);font-size:.78rem;margin:10px 0 0}
+@media(max-width:520px){.grid3{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 data-cms="title">منظّم مواعيد الدواء</h1>
+    <p data-cms="subtitle">سجّل أدويتك ومواعيدها، وعلّم كل جرعة خدتها.</p>
+  </header>
+  <div class="ad-slot" data-slot="top"></div>
+
+  <div class="card">
+    <div class="sum"><span>النهاردة: <b id="cnt">0/0</b></span><span>آخر ٧ أيام: <b id="adh">0%</b></span><button id="csv" class="ghost" style="margin-inline-start:auto">تنزيل CSV</button></div>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1rem;margin:0 0 8px">جرعات النهاردة</h2>
+    <div id="doses"></div>
+    <p class="empty" id="dempty">مفيش أدوية مسجّلة — أضف دواء تحت.</p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1rem;margin:0 0 8px">أضف دواء</h2>
+    <div class="grid3">
+      <div><label for="name">اسم الدواء</label><input id="name" placeholder="مثال: أوجمنتين"></div>
+      <div><label for="dose">الجرعة</label><input id="dose" placeholder="قرص / ٥ مل"></div>
+      <div><label for="times">المواعيد</label><input id="times" placeholder="08:00, 20:00"></div>
+    </div>
+    <div style="margin-top:10px"><button id="add">حفظ الدواء</button></div>
+    <p class="note">المواعيد بنظام ٢٤ ساعة، مفصولة بفاصلة. مثال: <span dir="ltr">08:00, 14:00, 20:00</span></p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1rem;margin:0 0 8px">أدويتي</h2>
+    <div id="meds"></div>
+    <p class="empty" id="mempty">مفيش أدوية لسه.</p>
+  </div>
+
+  <p class="note" data-cms="note">الأداة للتنظيم بس — مش بديل عن تعليمات الدكتور أو الصيدلي. البيانات محفوظة على جهازك.</p>
+  <div class="ad-slot" data-slot="bottom"></div>
+</div>
+<script src="app.js"></script>
+<script src="ui.js"></script>
+<script src="ads.config.js"></script><script src="ads.js"></script><script src="cms.js"></script>
+</body>
+</html>

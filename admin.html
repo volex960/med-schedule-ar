@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>لوحة التحكم</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;background:#f3f5f9;color:#1b2233;line-height:1.65}
+header{background:#1f3a8a;color:#fff;padding:20px 14px;text-align:center}header h1{margin:0;font-size:1.35rem}header p{margin:4px 0 0;opacity:.85;font-size:.9rem;font-family:ui-monospace,monospace;direction:ltr}
+main{max-width:720px;margin:0 auto;padding:14px 14px 40px}
+.card{background:#fff;border-radius:14px;padding:16px;box-shadow:0 1px 5px #0001;margin-bottom:14px}
+label{display:block;font-weight:600;font-size:.95rem;margin:12px 0 6px}
+input,textarea,select{width:100%;padding:12px;border:1.5px solid #cfd6e6;border-radius:12px;font-size:1rem;font-family:inherit;background:#fff}
+textarea{min-height:90px;resize:vertical}
+button{padding:13px 20px;border:0;border-radius:12px;background:#1f3a8a;color:#fff;font-size:1rem;font-weight:700;cursor:pointer;font-family:inherit}
+button.sec{background:#e8edfb;color:#1f3a8a}
+button:disabled{opacity:.5}
+fieldset{border:1.5px solid #e3e8f4;border-radius:12px;padding:10px 12px;margin:14px 0}
+legend{font-weight:700;color:#1f3a8a;padding:0 6px;font-size:.95rem}
+.warn{background:#fff8e6;border:1px solid #f0d99a;border-radius:12px;padding:12px;font-size:.9rem;color:#6b5320;margin:0 0 6px}
+.hint{font-size:.85rem;color:#5a6480;margin:10px 0 0}
+.err{color:#b3261e;font-size:.9rem;margin-top:10px;min-height:1em}
+.bar{display:flex;justify-content:space-between;align-items:center;font-size:.85rem;color:#5a6480;margin-bottom:10px}
+.actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.actions a{color:#1f3a8a;font-weight:700;text-decoration:none;font-size:.95rem}
+.ok{background:#e8f6ec;border:1px solid #a9dcb6;color:#1c6b32;border-radius:12px;padding:12px;margin-top:12px;font-size:.92rem}
+.ok a{color:#1c6b32}
+.row{margin-bottom:4px}
+.del{background:#fdeceb;color:#b3261e;padding:7px 12px;font-size:.85rem;border-radius:10px}
+.add{background:#e8edfb;color:#1f3a8a;padding:8px 14px;font-size:.9rem;border-radius:10px;margin-top:8px}
+.item{border:1px dashed #cfd6e6;border-radius:12px;padding:8px 12px;margin:10px 0}
+</style></head><body>
+<header><h1>لوحة تحكم الموقع</h1><p id="repo"></p></header>
+<main>
+<div class="card" id="gate">
+  <p class="warn">لوحة تحكم على موقع ثابت (بدون سيرفر). التعديل بيتحفظ في GitHub مباشرة بـ token شخصي، والـtoken بيتخزن في المتصفح على جهازك لوحده. ده مش سيرفر محمي بكلمة سر، وأي حد معاه الـtoken يقدر يعدل.</p>
+  <label for="tok">GitHub token</label>
+  <input id="tok" type="password" autocomplete="off" placeholder="github_pat_...">
+  <p class="hint">تعمل واحد من github.com/settings/personal-access-tokens/new بصلاحية <b>Contents: Read and write</b> على الريبو ده بس، وحطه هنا مرة واحدة.</p>
+  <div class="actions" style="margin-top:14px"><button id="enter">دخول</button><button class="sec" id="forget" style="display:none">مسح الـtoken</button></div>
+  <div class="err" id="err"></div>
+</div>
+<div id="panel" style="display:none">
+  <div class="card">
+    <div class="bar"><span id="file">site.json</span><span id="state"></span></div>
+    <form id="f" onsubmit="return false"></form>
+    <div class="actions"><button id="pub">حفظ ونشر</button><a id="live" target="_blank" rel="noopener">فتح الموقع</a></div>
+    <div id="msg"></div>
+  </div>
+</div>
+</main>
+<script>
+var OWNER="volex960";
+var REPO=(location.pathname.split("/").filter(Boolean)[0]||"");
+var FILE="site.json", KEY="gh_token_"+OWNER;
+var tok="", doc={}, sha=null, labels={};
+document.getElementById("repo").textContent=OWNER+"/"+REPO;
+var $=function(i){return document.getElementById(i)};
+function H(){return {Authorization:"Bearer "+tok,Accept:"application/vnd.github+json"}}
+function b64d(s){var b=atob(s.replace(/\s/g,"")),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new TextDecoder().decode(a)}
+function b64e(s){var a=new TextEncoder().encode(s),o="";for(var i=0;i<a.length;i+=8192)o+=String.fromCharCode.apply(null,a.subarray(i,i+8192));return btoa(o)}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function get(p){var o=doc;for(var i=0;i<p.length;i++){if(o==null)return undefined;o=o[p[i]]}return o}
+function set(p,v){var o=doc;for(var i=0;i<p.length-1;i++){if(typeof o[p[i]]!=="object"||o[p[i]]===null)o[p[i]]={};o=o[p[i]]}o[p[p.length-1]]=v}
+function lab(k){return labels[k]||k}
+function input(v,p,multi){var e=document.createElement(multi?"textarea":"input");e.value=v;e.oninput=function(){set(p,e.value)};return e}
+function wrap(k,p,node,cls){var d=document.createElement("div");d.className="row "+cls;var l=document.createElement("label");l.textContent=lab(k);d.appendChild(l);d.appendChild(node);return d}
+function build(obj,path,host){
+  Object.keys(obj).forEach(function(k){
+    if(k.charAt(0)==="_")return;
+    var v=obj[k],p=path.concat(k);
+    if(typeof v==="string"){host.appendChild(wrap(k,p,input(v,p,v.length>70||v.indexOf("\n")>-1)))}
+    else if(typeof v==="number"){var e=input(v,p);e.type="number";e.oninput=function(){set(p,parseFloat(e.value)||0)};host.appendChild(wrap(k,p,e))}
+    else if(typeof v==="boolean"){var c=document.createElement("input");c.type="checkbox";c.checked=v;c.onchange=function(){set(p,c.checked)};host.appendChild(wrap(k,p,c))}
+    else if(Array.isArray(v)){
+      var fs=document.createElement("fieldset");var lg=document.createElement("legend");lg.textContent=lab(k);fs.appendChild(lg);
+      var allObj=v.length&&v.every(function(x){return x&&typeof x==="object"});
+      if(allObj||v.length===0){
+        var list=document.createElement("div");
+        function item(i){
+          var box=document.createElement("div");box.className="item";
+          build(get(p)[i],p.concat(i),box);
+          var d=document.createElement("button");d.type="button";d.className="del";d.textContent="حذف";
+          d.onclick=function(){get(p).splice(i,1);redraw()};box.appendChild(d);return box}
+        function redraw(){list.innerHTML="";(get(p)||[]).forEach(function(_,i){list.appendChild(item(i))});
+          var a=document.createElement("button");a.type="button";a.className="add";a.textContent="+ إضافة";
+          a.onclick=function(){var tpl=(get(p)[0]?JSON.parse(JSON.stringify(get(p)[0])):{});Object.keys(tpl).forEach(function(q){if(typeof tpl[q]==="string")tpl[q]=""});(get(p)||[]).push(tpl);set(p,get(p));redraw()};
+          list.appendChild(a)}
+        fs.appendChild(list);redraw();
+      } else {
+        var t=document.createElement("textarea");t.value=v.join("\n");t.oninput=function(){set(p,t.value.split("\n").filter(function(x){return x.trim()}))};
+        var h=document.createElement("p");h.className="hint";h.textContent="سطر لكل عنصر";
+        fs.appendChild(t);fs.appendChild(h);
+      }
+      host.appendChild(fs);
+    }
+    else if(v&&typeof v==="object"){
+      var fs2=document.createElement("fieldset");var lg2=document.createElement("legend");lg2.textContent=lab(k);fs2.appendChild(lg2);
+      build(v,p,fs2);host.appendChild(fs2);
+    }
+  });
+}
+function render(){labels=doc._labels||{};$("f").innerHTML="";build(doc,[],$("f"));}
+function load(){
+  return fetch("https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE+"?t="+Date.now(),{headers:H()}).then(function(r){
+    if(r.status===404){doc={};sha=null;return null}
+    if(!r.ok)return r.text().then(function(t){throw new Error(r.status+": "+t.slice(0,200))});
+    return r.json().then(function(j){sha=j.sha;doc=JSON.parse(b64d(j.content));$("state").textContent="آخر حفظ: "+new Date(j.commit&&j.commit.date||Date.now()).toLocaleDateString("ar-EG")});
+  });
+}
+function enter(){
+  tok=$("tok").value.trim();
+  if(!tok){$("err").textContent="حط الـtoken الأول.";return}
+  $("err").textContent="";$("enter").disabled=true;
+  load().then(function(){
+    localStorage.setItem(KEY,tok);$("forget").style.display="inline-block";
+    $("gate").style.display="none";$("panel").style.display="block";
+    $("live").href="https://"+OWNER+".github.io/"+REPO+"/";
+    render();
+  }).catch(function(e){$("err").textContent="مشكلة في الـtoken أو الاتصال: "+e.message})
+   .then(function(){$("enter").disabled=false});
+}
+function pub(){
+  var b=$("pub");b.disabled=true;$("msg").innerHTML="";
+  var body=JSON.stringify(doc,null,2)+"\n";
+  var payload={message:"تحديث محتوى الموقع من لوحة التحكم",content:b64e(body),branch:"main"};
+  if(sha)payload.sha=sha;
+  fetch("https://api.github.com/repos/"+OWNER+"/"+REPO+"/contents/"+FILE,{method:"PUT",headers:H(),body:JSON.stringify(payload)})
+  .then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.message||r.status);return j})})
+  .then(function(j){
+    sha=j.content.sha;
+    $("msg").innerHTML='<div class="ok">اتحفظ ونُشر. GitHub Pages بيعيد البناء في خلال دقيقة تقريباً.<br><a href="'+j.commit.html_url+'" target="_blank" rel="noopener">شوف الـcommit</a> · <a href="https://'+OWNER+'.github.io/'+REPO+'/?t='+Date.now()+'" target="_blank" rel="noopener">افتح الموقع المحدث</a></div>';
+  })
+  .catch(function(e){$("msg").innerHTML='<div class="err">الحفظ فشل: '+esc(e.message)+'</div>'})
+  .then(function(){b.disabled=false});
+}
+$("enter").onclick=enter;
+$("pub").onclick=pub;
+$("forget").onclick=function(){localStorage.removeItem(KEY);tok="";$("panel").style.display="none";$("gate").style.display="block";$("tok").value="";$("forget").style.display="none"};
+$("tok").addEventListener("keydown",function(e){if(e.key==="Enter")enter()});
+(function(){var s=localStorage.getItem(KEY);if(s){$("tok").value=s;$("forget").style.display="inline-block";enter()}})();
+</script></body></html>
