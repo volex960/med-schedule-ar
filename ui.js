@@ -23,10 +23,31 @@
       mb.appendChild(el);
     });
   }
+  function mergeDupes(){
+    var by={},out=[];
+    meds.forEach(function(m){
+      var k=medKey(m.name);
+      if(!by[k]){by[k]=m;out.push(m);return;}
+      var t=by[k];
+      t.times=parseTimes((t.times||'')+','+(m.times||'')).join(',');
+      if(!t.dose&&m.dose)t.dose=m.dose;
+      var lg=Object.assign({},t.log||{});
+      Object.keys(m.log||{}).forEach(function(x){if(m.log[x])lg[x]=true;});
+      t.log=lg;
+      if(m.active===false)t.active=false;
+    });
+    if(out.length!==meds.length){meds=out;save();}
+  }
   $('add').onclick=function(){
-    var n=$('name').value.trim(),t=parseTimes($('times').value);
+    var n=$('name').value.replace(/\s+/g,' ').trim(),d=$('dose').value.trim(),t=parseTimes($('times').value);
     if(!n||!t.length){alert('اكتب اسم الدواء وموعد صحيح زي 08:00, 20:00');return;}
-    meds.push({id:'m'+Date.now()+Math.random().toString(36).slice(2,5),name:n,dose:$('dose').value.trim(),times:t.join(','),log:{}});
+    var same=meds.filter(function(x){return medKey(x.name)===medKey(n);})[0];
+    if(same){
+      same.times=parseTimes((same.times||'')+','+t.join(',')).join(',');
+      if(d)same.dose=d;
+    }else{
+      meds.push({id:'m'+Date.now()+Math.random().toString(36).slice(2,5),name:n,dose:d,times:t.join(','),log:{}});
+    }
     $('name').value='';$('dose').value='';$('times').value='';
     save();draw();
   };
@@ -47,5 +68,6 @@
     var blob=new Blob(['\ufeff'+toCsv(meds,7)],{type:'text/csv;charset=utf-8'});
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='med-schedule.csv';a.click();
   };
+  mergeDupes();
   draw();
 })();

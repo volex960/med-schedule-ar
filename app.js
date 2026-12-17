@@ -7,13 +7,17 @@ function parseTimes(s){
     .filter(function(t,i,a){return a.indexOf(t)===i;})
     .sort();
 }
+function medKey(name){return String(name||'').replace(/\s+/g,' ').trim().toLowerCase();}
 function todayDoses(meds,date){
-  var k=key(date||new Date()),out=[];
+  var k=key(date||new Date()),out=[],seen={};
   (meds||[]).forEach(function(m){
     if(m.active===false) return;
     if(m.start&&m.end&&(k<m.start||k>m.end)) return;
     parseTimes(m.times).forEach(function(t){
-      out.push({id:m.id+'@'+t,name:m.name,dose:m.dose||'',time:t,taken:!!(m.log&&m.log[k+'_'+t])});
+      var sk=medKey(m.name)+'@'+t,taken=!!(m.log&&m.log[k+'_'+t]);
+      if(seen[sk]){ if(taken)seen[sk].taken=true; return; }
+      var row={id:m.id+'@'+t,name:m.name,dose:m.dose||'',time:t,taken:taken};
+      seen[sk]=row; out.push(row);
     });
   });
   return out.sort(function(a,b){return a.time.localeCompare(b.time);});
@@ -38,4 +42,4 @@ function toCsv(meds,days,date){
   }
   return out.join('\n');
 }
-if(typeof module!=='undefined')module.exports={key:key,parseTimes:parseTimes,todayDoses:todayDoses,adherence:adherence,toCsv:toCsv};
+if(typeof module!=='undefined')module.exports={key:key,medKey:medKey,parseTimes:parseTimes,todayDoses:todayDoses,adherence:adherence,toCsv:toCsv};
